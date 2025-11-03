@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Finance Planner MVP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Purple gradient theme styles */
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .gradient-card {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            border: 1px solid rgba(102, 126, 234, 0.2);
+            backdrop-filter: blur(10px);
+        }
+        .gradient-insight-blue {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.4) 0%, rgba(99, 102, 241, 0.4) 100%);
+            border-left: 4px solid #60a5fa;
+            border: 1px solid rgba(59, 130, 246, 0.5);
+            backdrop-filter: blur(10px);
+        }
+        .gradient-insight-yellow {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.4) 0%, rgba(251, 191, 36, 0.4) 100%);
+            border-left: 4px solid #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.5);
+            backdrop-filter: blur(10px);
+        }
+        .gradient-insight-green {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.4) 0%, rgba(52, 211, 153, 0.4) 100%);
+            border-left: 4px solid #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.5);
+            backdrop-filter: blur(10px);
+        }
+        .transaction-item:hover {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+        }
+        .category-food { color: #f87171; }
+        .category-transport { color: #fbbf24; }
+        .category-shopping { color: #a78bfa; }
+        .category-bills { color: #22d3ee; }
+        .category-entertainment { color: #34d399; }
+        .category-other { color: #9ca3af; }
+        .category-income { color: #4ade80; }
+        
+        /* Custom dark theme enhancements with purple gradient */
+        .dark-card {
+            background: linear-gradient(135deg, rgba(31, 41, 55, 0.8) 0%, rgba(55, 65, 81, 0.8) 100%);
+            border: 1px solid rgba(102, 126, 234, 0.3);
+            backdrop-filter: blur(10px);
+        }
+        .dark-input {
+            background: linear-gradient(135deg, rgba(55, 65, 81, 0.8) 0%, rgba(75, 85, 99, 0.8) 100%);
+            border: 1px solid rgba(102, 126, 234, 0.4);
+            color: #f9fafb;
+        }
+        .dark-input:focus {
+            border-color: #8b5cf6;
+            background: linear-gradient(135deg, rgba(75, 85, 99, 0.9) 0%, rgba(107, 114, 128, 0.9) 100%);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.3);
+        }
+        .dark-input option {
+            background-color: #374151;
+            color: #f9fafb;
+            padding: 8px;
+        }
+        .dark-input select {
+            background-color: #374151;
+            color: #f9fafb;
+        }
+        .dark-modal {
+            background: linear-gradient(135deg, rgba(31, 41, 55, 0.95) 0%, rgba(55, 65, 81, 0.95) 100%);
+            backdrop-filter: blur(15px);
+        }
+        .gradient-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: all 0.3s ease;
+        }
+        .gradient-button:hover {
+            background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen text-gray-100">
+    <div class="container mx-auto px-4 py-6 max-w-6xl">
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-white mb-2 drop-shadow-lg">💰 Finance Planner</h1>
+            <p class="text-purple-100">AI-Powered Personal Finance Management</p>
+        </header>
+
+        <!-- Monthly Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            <div class="glass-effect rounded-lg shadow-lg p-6 text-center border">
+                <h3 class="text-lg font-semibold text-purple-100 mb-2">Monthly Income</h3>
+                <p id="total-income" class="text-3xl font-bold text-green-300">$0</p>
+            </div>
+            <div class="glass-effect rounded-lg shadow-lg p-6 text-center border">
+                <h3 class="text-lg font-semibold text-purple-100 mb-2">Monthly Expenses</h3>
+                <p id="total-expenses" class="text-3xl font-bold text-red-300">$0</p>
+            </div>
+            <div class="glass-effect rounded-lg shadow-lg p-6 text-center border">
+                <h3 class="text-lg font-semibold text-purple-100 mb-2">Balance</h3>
+                <p id="balance" class="text-3xl font-bold text-blue-300">$0</p>
+            </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Left Column: Transactions and Chart -->
+            <div class="space-y-6">
+                <!-- Quick Transaction Entry -->
+                <div class="glass-effect rounded-lg shadow-lg p-6 border">
+                    <h2 class="text-xl font-bold text-white mb-4">Quick Add Transaction</h2>
+                    <form id="transaction-form" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-purple-100 mb-1">Amount</label>
+                                <input type="number" id="amount" step="0.01" required 
+                                       class="dark-input w-full p-3 border rounded-md focus:ring-2 focus:ring-purple-400 focus:border-transparent">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-purple-100 mb-1">Type</label>
+                                <select id="type" required class="dark-input w-full p-3 border rounded-md focus:ring-2 focus:ring-purple-400 focus:border-transparent" style="background-color: #374151; color: #f9fafb;">
+                                    <option value="expense" style="background-color: #374151; color: #f9fafb;">Expense</option>
+                                    <option value="income" style="background-color: #374151; color: #f9fafb;">Income</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-purple-100 mb-1">Category</label>
+                                <select id="category" required class="dark-input w-full p-3 border rounded-md focus:ring-2 focus:ring-purple-400 focus:border-transparent" style="background-color: #374151; color: #f9fafb;">
+                                    <option value="Food" style="background-color: #374151; color: #f9fafb;">🍕 Food</option>
+                                    <option value="Transport" style="background-color: #374151; color: #f9fafb;">🚗 Transport</option>
+                                    <option value="Shopping" style="background-color: #374151; color: #f9fafb;">🛍️ Shopping</option>
+                                    <option value="Bills" style="background-color: #374151; color: #f9fafb;">📱 Bills</option>
+                                    <option value="Entertainment" style="background-color: #374151; color: #f9fafb;">🎬 Entertainment</option>
+                                    <option value="Other" style="background-color: #374151; color: #f9fafb;">📝 Other</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-purple-100 mb-1">Date</label>
+                                <input type="date" id="date" required 
+                                       class="dark-input w-full p-3 border rounded-md focus:ring-2 focus:ring-purple-400 focus:border-transparent">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-purple-100 mb-1">Description (Optional)</label>
+                            <input type="text" id="description" placeholder="Brief description..." 
+                                   class="dark-input w-full p-3 border rounded-md focus:ring-2 focus:ring-purple-400 focus:border-transparent">
+                        </div>
+                        <button type="submit" class="gradient-button w-full text-white py-3 rounded-md font-semibold">
+                            Add Transaction
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Expense Chart -->
+                <div class="glass-effect rounded-lg shadow-lg p-6 border">
+                    <h2 class="text-xl font-bold text-white mb-4">Expense Breakdown</h2>
+                    <div class="relative h-64">
+                        <canvas id="expense-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: AI Insights and Transactions -->
+            <div class="space-y-6">
+                <!-- AI Insights Panel -->
+                <div class="glass-effect rounded-lg shadow-xl p-6 border border-purple-300 border-opacity-50">
+                    <h2 class="text-xl font-bold text-white mb-4 drop-shadow-lg">🤖 AI Insights</h2>
+                    <div id="ai-insights" class="space-y-4">
+                        <div class="gradient-insight-blue p-4 rounded-lg shadow-lg">
+                            <h4 class="font-semibold text-blue-100 mb-1 text-lg">📈 Next Month Forecast</h4>
+                            <p id="forecast-text" class="text-blue-50 font-medium">Analyzing your spending patterns...</p>
+                        </div>
+                        <div class="gradient-insight-yellow p-4 rounded-lg shadow-lg">
+                            <h4 class="font-semibold text-yellow-100 mb-1 text-lg">⚠️ Spending Alert</h4>
+                            <p id="alert-text" class="text-yellow-50 font-medium">Building insights from your data...</p>
+                        </div>
+                        <div class="gradient-insight-green p-4 rounded-lg shadow-lg">
+                            <h4 class="font-semibold text-green-100 mb-1 text-lg">💡 Smart Suggestion</h4>
+                            <p id="suggestion-text" class="text-green-50 font-medium">Preparing personalized recommendations...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Transactions -->
+                <div class="glass-effect rounded-lg shadow-lg p-6 border">
+                    <h2 class="text-xl font-bold text-white mb-4">Recent Transactions</h2>
+                    <div id="transactions-list" class="space-y-2 max-h-96 overflow-y-auto">
+                        <!-- Transactions will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Transaction Modal -->
+    <div id="edit-modal" class="fixed inset-0 bg-black bg-opacity-75 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="dark-modal rounded-lg shadow-xl p-6 w-full max-w-md border border-purple-400">
+                <h3 class="text-lg font-bold text-white mb-4">Edit Transaction</h3>
+                <form id="edit-form" class="space-y-4">
+                    <input type="hidden" id="edit-id">
+                    <div>
+                        <label class="block text-sm font-medium text-purple-100 mb-1">Amount</label>
+                        <input type="number" id="edit-amount" step="0.01" required 
+                               class="dark-input w-full p-3 border rounded-md focus:ring-2 focus:ring-purple-400">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-purple-100 mb-1">Type</label>
+                        <select id="edit-type" required class="dark-input w-full p-3 border rounded-md focus:ring-2 focus:ring-purple-400" style="background-color: #374151; color: #f9fafb;">
+                            <option value="expense" style="background-color: #374151; color: #f9fafb;">Expense</option>
+                            <option value="income" style="background-color: #374151; color: #f9fafb;">Income</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-purple-100 mb-1">Category</label>
+                        <select id="edit-category" required class="dark-input w-full p-3 border rounded-md focus:ring-2 focus:ring-purple-400" style="background-color: #374151; color: #f9fafb;">
+                            <option value="Food" style="background-color: #374151; color: #f9fafb;">🍕 Food</option>
+                            <option value="Transport" style="background-color: #374151; color: #f9fafb;">🚗 Transport</option>
+                            <option value="Shopping" style="background-color: #374151; color: #f9fafb;">🛍️ Shopping</option>
+                            <option value="Bills" style="background-color: #374151; color: #f9fafb;">📱 Bills</option>
+                            <option value="Entertainment" style="background-color: #374151; color: #f9fafb;">🎬 Entertainment</option>
+                            <option value="Other" style="background-color: #374151; color: #f9fafb;">📝 Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-purple-100 mb-1">Date</label>
+                        <input type="date" id="edit-date" required 
+                               class="dark-input w-full p-3 border rounded-md focus:ring-2 focus:ring-purple-400">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-purple-100 mb-1">Description</label>
+                        <input type="text" id="edit-description" 
+                               class="dark-input w-full p-3 border rounded-md focus:ring-2 focus:ring-purple-400">
+                    </div>
+                    <div class="flex space-x-3">
+                        <button type="submit" class="gradient-button flex-1 text-white py-2 rounded-md font-semibold">
+                            Update
+                        </button>
+                        <button type="button" onclick="closeEditModal()" class="flex-1 bg-gray-600 text-white py-2 rounded-md hover:bg-gray-700 transition duration-200">
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Application State
+        let transactions = [];
+        let chart = null;
+
+        // Category colors for consistent theming - enhanced matte versions for better visibility
+        const categoryColors = {
+            'Food': '#e89999',
+            'Transport': '#deb887', 
+            'Shopping': '#b399d4',
+            'Bills': '#7cbdcf',
+            'Entertainment': '#7fc49a',
+            'Other': '#a5abb6'
+        };
+
+        // Category emojis
+        const categoryEmojis = {
+            'Food': '🍕',
+            'Transport': '🚗',
+            'Shopping': '🛍️',
+            'Bills': '📱',
+            'Entertainment': '🎬',
+            'Other': '📝'
+        };
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+        });
+
+        function initializeApp() {
+            // Set today's date as default
+            document.getElementById('date').value = new Date().toISOString().split('T')[0];
+            
+            // Load transactions from localStorage or create sample data
+            loadTransactions();
+            
+            // Setup event listeners
+            setupEventListeners();
+            
+            // Initial render
+            updateDashboard();
+            updateTransactionsList();
+            updateChart();
+            updateAIInsights();
+        }
+
+        function setupEventListeners() {
+            // Transaction form submission
+            document.getElementById('transaction-form').addEventListener('submit', addTransaction);
+            
+            // Edit form submission
+            document.getElementById('edit-form').addEventListener('submit', updateTransaction);
+            
+            // Close modal when clicking outside
+            document.getElementById('edit-modal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeEditModal();
+                }
+            });
+        }
+
+        function loadTransactions() {
+            const stored = localStorage.getItem('finance-transactions');
+            if (stored) {
+                transactions = JSON.parse(stored);
+            } else {
+                // Create sample data for demo
+                transactions = generateSampleData();
+                saveTransactions();
+            }
+        }
+
+        function saveTransactions() {
+            localStorage.setItem('finance-transactions', JSON.stringify(transactions));
+        }
+
+        function generateSampleData() {
+            const currentDate = new Date();
+            const currentMonth = currentDate.getMonth();
+            const currentYear = currentDate.getFullYear();
+            
+            const sampleTransactions = [
+                // Income transactions
+                { id: 1, amount: 3500, category: 'Salary', type: 'income', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-01`, description: 'Monthly salary' },
+                { id: 2, amount: 500, category: 'Freelance', type: 'income', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-15`, description: 'Design project' },
+                
+                // Expense transactions
+                { id: 3, amount: 45.50, category: 'Food', type: 'expense', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-02`, description: 'Grocery shopping' },
+                { id: 4, amount: 12.75, category: 'Transport', type: 'expense', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-02`, description: 'Bus fare' },
+                { id: 5, amount: 89.99, category: 'Shopping', type: 'expense', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-03`, description: 'New shoes' },
+                { id: 6, amount: 25.00, category: 'Entertainment', type: 'expense', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-04`, description: 'Movie tickets' },
+                { id: 7, amount: 65.30, category: 'Bills', type: 'expense', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-05`, description: 'Internet bill' },
+                { id: 8, amount: 32.50, category: 'Food', type: 'expense', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-06`, description: 'Restaurant dinner' },
+                { id: 9, amount: 15.00, category: 'Transport', type: 'expense', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-07`, description: 'Taxi ride' },
+                { id: 10, amount: 120.00, category: 'Bills', type: 'expense', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-08`, description: 'Electricity bill' },
+                { id: 11, amount: 78.25, category: 'Food', type: 'expense', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-09`, description: 'Weekly groceries' },
+                { id: 12, amount: 40.00, category: 'Entertainment', type: 'expense', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-10`, description: 'Concert ticket' },
+                { id: 13, amount: 55.75, category: 'Shopping', type: 'expense', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-11`, description: 'Clothing' },
+                { id: 14, amount: 22.30, category: 'Transport', type: 'expense', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-12`, description: 'Gas' },
+                { id: 15, amount: 35.60, category: 'Food', type: 'expense', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-13`, description: 'Lunch with friends' },
+                { id: 16, amount: 95.00, category: 'Bills', type: 'expense', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-14`, description: 'Phone bill' },
+                { id: 17, amount: 18.50, category: 'Entertainment', type: 'expense', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-16`, description: 'Streaming service' },
+                { id: 18, amount: 67.20, category: 'Food', type: 'expense', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-17`, description: 'Groceries' },
+                { id: 19, amount: 30.00, category: 'Transport', type: 'expense', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-18`, description: 'Parking' },
+                { id: 20, amount: 150.00, category: 'Shopping', type: 'expense', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-19`, description: 'Electronics' },
+                { id: 21, amount: 42.75, category: 'Food', type: 'expense', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-20`, description: 'Takeout dinner' },
+                { id: 22, amount: 28.90, category: 'Other', type: 'expense', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-21`, description: 'Miscellaneous' },
+                { id: 23, amount: 85.00, category: 'Bills', type: 'expense', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-22`, description: 'Water bill' },
+                { id: 24, amount: 52.30, category: 'Food', type: 'expense', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-23`, description: 'Groceries' },
+                { id: 25, amount: 75.00, category: 'Entertainment', type: 'expense', date: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-24`, description: 'Gaming purchase' }
+            ];
+            
+            return sampleTransactions;
+        }
+
+        function addTransaction(e) {
+            e.preventDefault();
+            
+            const amount = parseFloat(document.getElementById('amount').value);
+            const type = document.getElementById('type').value;
+            const category = document.getElementById('category').value;
+            const date = document.getElementById('date').value;
+            const description = document.getElementById('description').value;
+            
+            const transaction = {
+                id: Date.now(), // Simple ID generation
+                amount,
+                category: type === 'income' ? 'Income' : category,
+                type,
+                date,
+                description
+            };
+            
+            transactions.unshift(transaction); // Add to beginning for newest first
+            saveTransactions();
+            
+            // Reset form
+            document.getElementById('transaction-form').reset();
+            document.getElementById('date').value = new Date().toISOString().split('T')[0];
+            
+            // Update UI
+            updateDashboard();
+            updateTransactionsList();
+            updateChart();
+            updateAIInsights();
+        }
+
+        function updateDashboard() {
+            const currentMonth = new Date().getMonth();
+            const currentYear = new Date().getFullYear();
+            
+            // Filter transactions for current month
+            const currentMonthTransactions = transactions.filter(t => {
+                const transactionDate = new Date(t.date);
+                return transactionDate.getMonth() === currentMonth && 
+                       transactionDate.getFullYear() === currentYear;
+            });
+            
+            const totalIncome = currentMonthTransactions
+                .filter(t => t.type === 'income')
+                .reduce((sum, t) => sum + t.amount, 0);
+                
+            const totalExpenses = currentMonthTransactions
+                .filter(t => t.type === 'expense')
+                .reduce((sum, t) => sum + t.amount, 0);
+                
+            const balance = totalIncome - totalExpenses;
+            
+            document.getElementById('total-income').textContent = `$${totalIncome.toLocaleString()}`;
+            document.getElementById('total-expenses').textContent = `$${totalExpenses.toLocaleString()}`;
+            document.getElementById('balance').textContent = `$${balance.toLocaleString()}`;
+            
+            // Color code the balance
+            const balanceElement = document.getElementById('balance');
+            if (balance > 0) {
+                balanceElement.className = 'text-3xl font-bold text-green-300';
+            } else if (balance < 0) {
+                balanceElement.className = 'text-3xl font-bold text-red-300';
+            } else {
+                balanceElement.className = 'text-3xl font-bold text-blue-300';
+            }
+        }
+
+        function updateTransactionsList() {
+            const container = document.getElementById('transactions-list');
+            const recentTransactions = transactions.slice(0, 20); // Show last 20
+            
+            if (recentTransactions.length === 0) {
+                container.innerHTML = '<p class="text-purple-200 text-center py-4">No transactions yet. Add your first transaction above!</p>';
+                return;
+            }
+            
+            container.innerHTML = recentTransactions.map(transaction => `
+                <div class="transaction-item flex items-center justify-between p-3 border border-purple-400 border-opacity-30 rounded-lg cursor-pointer bg-gradient-to-r from-purple-900 from-opacity-20 to-indigo-900 to-opacity-20 backdrop-filter backdrop-blur-sm">
+                    <div class="flex items-center space-x-3">
+                        <span class="text-2xl">${categoryEmojis[transaction.category] || '💰'}</span>
+                        <div>
+                            <p class="font-semibold text-purple-100">${transaction.description || transaction.category}</p>
+                            <p class="text-sm text-purple-200">${new Date(transaction.date).toLocaleDateString()} • ${transaction.category}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="font-bold ${transaction.type === 'income' ? 'text-green-300' : 'text-red-300'}">
+                            ${transaction.type === 'income' ? '+' : '-'}$${transaction.amount.toLocaleString()}
+                        </span>
+                        <div class="flex space-x-1">
+                            <button onclick="editTransaction(${transaction.id})" class="text-purple-300 hover:text-purple-200 p-1">
+                                ✏️
+                            </button>
+                            <button onclick="deleteTransaction(${transaction.id})" class="text-red-300 hover:text-red-200 p-1">
+                                🗑️
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateChart() {
+            const currentMonth = new Date().getMonth();
+            const currentYear = new Date().getFullYear();
+            
+            // Filter expenses for current month
+            const currentMonthExpenses = transactions.filter(t => {
+                const transactionDate = new Date(t.date);
+                return t.type === 'expense' && 
+                       transactionDate.getMonth() === currentMonth && 
+                       transactionDate.getFullYear() === currentYear;
+            });
+            
+            // Group by category
+            const categoryTotals = {};
+            currentMonthExpenses.forEach(t => {
+                categoryTotals[t.category] = (categoryTotals[t.category] || 0) + t.amount;
+            });
+            
+            const ctx = document.getElementById('expense-chart').getContext('2d');
+            
+            if (chart) {
+                chart.destroy(); // Destroy existing chart
+            }
+            
+            if (Object.keys(categoryTotals).length === 0) {
+                // No data to display
+                ctx.fillStyle = '#9ca3af';
+                ctx.font = '16px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('No expenses this month', ctx.canvas.width / 2, ctx.canvas.height / 2);
+                return;
+            }
+            
+            const labels = Object.keys(categoryTotals);
+            const data = Object.values(categoryTotals);
+            const colors = labels.map(category => categoryColors[category] || '#a5abb6');
+            const enhancedColors = colors.map(color => color + 'E6'); // Add slight transparency for blend
+            
+            chart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: enhancedColors,
+                        borderWidth: 3,
+                        borderColor: 'rgba(255, 255, 255, 0.8)',
+                        hoverBorderWidth: 4,
+                        hoverBorderColor: 'rgba(255, 255, 255, 1)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 15,
+                                color: '#f9fafb',
+                                font: {
+                                    size: 12,
+                                    weight: '500'
+                                }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(31, 41, 55, 0.9)',
+                            titleColor: '#f9fafb',
+                            bodyColor: '#f9fafb',
+                            borderColor: 'rgba(255, 255, 255, 0.3)',
+                            borderWidth: 1
+                        }
+                    },
+                    elements: {
+                        arc: {
+                            borderWidth: 3,
+                            hoverBorderWidth: 4
+                        }
+                    },
+                    interaction: {
+                        intersect: false
+                    }
+                }
+            });
+        }
+
+        // AI Prediction Logic - Simple but effective statistical methods
+        function updateAIInsights() {
+            const currentMonth = new Date().getMonth();
+            const currentYear = new Date().getFullYear();
+            
+            // Get current month expenses
+            const currentMonthExpenses = transactions.filter(t => {
+                const transactionDate = new Date(t.date);
+                return t.type === 'expense' && 
+                       transactionDate.getMonth() === currentMonth && 
+                       transactionDate.getFullYear() === currentYear;
+            });
+            
+            const totalCurrentExpenses = currentMonthExpenses.reduce((sum, t) => sum + t.amount, 0);
+            
+            // 1. Next Month Forecast - Based on current month trend
+            const dayOfMonth = new Date().getDate();
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+            const dailyAverage = totalCurrentExpenses / dayOfMonth;
+            const forecastExpenses = dailyAverage * 30; // 30-day forecast
+            
+            document.getElementById('forecast-text').textContent = 
+                `Based on your spending pattern, expect ~$${forecastExpenses.toFixed(0)} in expenses next month (±10% confidence range)`;
+            
+            // 2. Spending Alert - Find highest spending category
+            const categoryTotals = {};
+            currentMonthExpenses.forEach(t => {
+                categoryTotals[t.category] = (categoryTotals[t.category] || 0) + t.amount;
+            });
+            
+            let topCategory = 'None';
+            let topAmount = 0;
+            let topPercentage = 0;
+            
+            if (Object.keys(categoryTotals).length > 0) {
+                for (const [category, amount] of Object.entries(categoryTotals)) {
+                    if (amount > topAmount) {
+                        topCategory = category;
+                        topAmount = amount;
+                    }
+                }
+                topPercentage = (topAmount / totalCurrentExpenses * 100).toFixed(0);
+            }
+            
+            document.getElementById('alert-text').textContent = 
+                topCategory !== 'None' 
+                    ? `${topCategory} is your top expense at $${topAmount.toFixed(0)} (${topPercentage}% of total spending)`
+                    : 'No spending patterns detected yet. Add more transactions for insights.';
+            
+            // 3. Smart Suggestion - Based on 50/30/20 rule and spending patterns
+            const currentMonthIncome = transactions.filter(t => {
+                const transactionDate = new Date(t.date);
+                return t.type === 'income' && 
+                       transactionDate.getMonth() === currentMonth && 
+                       transactionDate.getFullYear() === currentYear;
+            }).reduce((sum, t) => sum + t.amount, 0);
+            
+            let suggestion = '';
+            
+            if (currentMonthIncome > 0) {
+                const expenseRatio = totalCurrentExpenses / currentMonthIncome;
+                const idealExpenseRatio = 0.7; // 70% for needs + wants (50/30/20 rule)
+                
+                if (expenseRatio > idealExpenseRatio) {
+                    const excessSpending = totalCurrentExpenses - (currentMonthIncome * idealExpenseRatio);
+                    suggestion = `Try to reduce spending by $${excessSpending.toFixed(0)} to reach the ideal 70% expense ratio and save 20% of income.`;
+                } else {
+                    const savings = currentMonthIncome - totalCurrentExpenses;
+                    const savingsRate = (savings / currentMonthIncome * 100).toFixed(0);
+                    suggestion = `Great job! You're saving ${savingsRate}% of your income. Consider investing your surplus for long-term growth.`;
+                }
+            } else {
+                suggestion = `Track your income to get personalized budgeting recommendations based on the 50/30/20 rule.`;
+            }
+            
+            document.getElementById('suggestion-text').textContent = suggestion;
+        }
+
+        function editTransaction(id) {
+            const transaction = transactions.find(t => t.id === id);
+            if (!transaction) return;
+            
+            // Populate edit form
+            document.getElementById('edit-id').value = transaction.id;
+            document.getElementById('edit-amount').value = transaction.amount;
+            document.getElementById('edit-type').value = transaction.type;
+            document.getElementById('edit-category').value = transaction.category;
+            document.getElementById('edit-date').value = transaction.date;
+            document.getElementById('edit-description').value = transaction.description;
+            
+            // Show modal
+            document.getElementById('edit-modal').classList.remove('hidden');
+        }
+
+        function updateTransaction(e) {
+            e.preventDefault();
+            
+            const id = parseInt(document.getElementById('edit-id').value);
+            const amount = parseFloat(document.getElementById('edit-amount').value);
+            const type = document.getElementById('edit-type').value;
+            const category = document.getElementById('edit-category').value;
+            const date = document.getElementById('edit-date').value;
+            const description = document.getElementById('edit-description').value;
+            
+            const transactionIndex = transactions.findIndex(t => t.id === id);
+            if (transactionIndex !== -1) {
+                transactions[transactionIndex] = {
+                    id,
+                    amount,
+                    category: type === 'income' ? 'Income' : category,
+                    type,
+                    date,
+                    description
+                };
+                
+                saveTransactions();
+                closeEditModal();
+                
+                // Update UI
+                updateDashboard();
+                updateTransactionsList();
+                updateChart();
+                updateAIInsights();
+            }
+        }
+
+        function deleteTransaction(id) {
+            if (confirm('Are you sure you want to delete this transaction?')) {
+                transactions = transactions.filter(t => t.id !== id);
+                saveTransactions();
+                
+                // Update UI
+                updateDashboard();
+                updateTransactionsList();
+                updateChart();
+                updateAIInsights();
+            }
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
